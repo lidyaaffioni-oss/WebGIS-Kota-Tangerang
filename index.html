@@ -17,6 +17,16 @@
             width: 764px;
             height: 571px;
         }
+
+        /* Additional widget: fullscreen map control */
+        .leaflet-control-fullscreen a {
+            display: block; width: 30px; height: 30px; line-height: 30px;
+            text-align: center; text-decoration: none; color: #222;
+            font-size: 21px; font-weight: bold; background: #fff;
+        }
+        .leaflet-control-fullscreen a:hover { background: #f4f4f4; }
+        #map:fullscreen { width: 100vw !important; height: 100vh !important; }
+        #map:-webkit-full-screen { width: 100vw !important; height: 100vh !important; }
         </style>
         <title></title>
     </head>
@@ -121,6 +131,36 @@
             position: 'topleft'
         }).addTo(map);
         L.control.locate({locateOptions: {maxZoom: 19}}).addTo(map);
+        // Additional widget: scale bar
+        L.control.scale({position: 'bottomleft', metric: true, imperial: false, maxWidth: 150}).addTo(map);
+        // Additional widget: fullscreen map
+        var FullscreenControl = L.Control.extend({
+            options: { position: 'topleft' },
+            onAdd: function () {
+                var container = L.DomUtil.create('div', 'leaflet-bar leaflet-control leaflet-control-fullscreen');
+                var button = L.DomUtil.create('a', '', container);
+                button.href = '#';
+                button.title = 'Tampilkan peta layar penuh';
+                button.setAttribute('role', 'button');
+                button.setAttribute('aria-label', 'Tampilkan peta layar penuh');
+                button.innerHTML = '&#x26F6;';
+                L.DomEvent.disableClickPropagation(container);
+                L.DomEvent.on(button, 'click', function (e) {
+                    L.DomEvent.preventDefault(e);
+                    var mapElement = document.getElementById('map');
+                    if (!document.fullscreenElement) {
+                        if (mapElement.requestFullscreen) mapElement.requestFullscreen();
+                    } else if (document.exitFullscreen) {
+                        document.exitFullscreen();
+                    }
+                });
+                return container;
+            }
+        });
+        map.addControl(new FullscreenControl());
+        document.addEventListener('fullscreenchange', function () {
+            setTimeout(function () { map.invalidateSize(); }, 150);
+        });
         var bounds_group = new L.featureGroup([]);
         function setBounds() {
             if (bounds_group.getLayers().length) {
